@@ -8,7 +8,9 @@ called out under **Changed** or **Removed**.
 
 ## [Unreleased]
 
-First release, planned as 0.1.0.
+## [0.1.0] - 2026-12-22
+
+First release.
 
 ### Added
 
@@ -22,4 +24,5 @@ First release, planned as 0.1.0.
 - `dist/jepa-od.js`, everything as one script for pages without a build step.
 - Type definitions, and a demo page that finds anomalies in a CSV file.
 
-[Unreleased]: https://github.com/kishordgupta/jepa-od-js/commits/main
+[Unreleased]: https://github.com/kishordgupta/jepa-od-js/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/kishordgupta/jepa-od-js/releases/tag/v0.1.0
