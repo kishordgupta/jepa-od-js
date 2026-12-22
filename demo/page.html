@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JEPA anomaly finder</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+    --border: rgba(11,11,11,.12); --line: #257de0; --accent: #2370cd; --accent-wash: rgba(37,125,224,.08);
+    --flag: #dc3c3d; --flag-wash: rgba(220,60,61,.16); --error: #b32626;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030; --axis: #474747;
+      --border: rgba(255,255,255,.14); --line: #338ced; --accent-wash: rgba(51,140,237,.14);
+      --flag-wash: rgba(220,60,61,.30); --error: #f08a8a;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.01em; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  p { margin: 0; }
+  .muted { color: var(--ink-2); }
+  .small { font-size: 13px; }
+  section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-top: 20px; }
+  button, select, input[type=number] { font: inherit; color: inherit; }
+  button { border: 1px solid var(--border); background: var(--surface); border-radius: 7px; padding: 7px 14px; cursor: pointer; }
+  button:hover { border-color: var(--axis); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--line); outline-offset: 2px; }
+  .drop { border: 1.5px dashed var(--axis); border-radius: 8px; padding: 26px 20px; text-align: center; }
+  .drop.over { border-color: var(--line); background: var(--accent-wash); }
+  .drop .row { justify-content: center; margin-top: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; align-items: start; }
+  .field > label, .field > .label, legend { display: block; font-weight: 600; font-size: 13px; margin-bottom: 5px; padding: 0; }
+  .field select, .field input[type=number] { width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); }
+  fieldset { border: 0; margin: 0 0 18px; padding: 0; min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 168px; overflow: auto; padding: 2px; }
+  .chips label { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--border); border-radius: 7px; padding: 5px 10px; cursor: pointer; overflow-wrap: anywhere; }
+  .chips label:has(:checked) { border-color: var(--line); background: var(--accent-wash); }
+  .chips input { accent-color: var(--accent); }
+  details { margin: 18px 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+  details .fields { margin-top: 12px; }
+  .error { color: var(--error); margin-top: 12px; }
+  progress { width: 100%; height: 8px; accent-color: var(--accent); }
+  .headline { font-size: 20px; font-weight: 600; line-height: 1.3; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin: 14px 0 18px; }
+  .controls .slider { display: flex; align-items: center; gap: 10px; flex: 1 1 320px; }
+  .controls input[type=range] { flex: 1; min-width: 120px; accent-color: var(--accent); }
+  output { font-variant-numeric: tabular-nums; min-width: 3.4em; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .key { width: 16px; height: 11px; border-radius: 2px; display: inline-block; }
+  .plots { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+  .plots canvas { display: block; width: 100%; }
+  .cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-2); pointer-events: none; }
+  .brush { position: absolute; top: 0; bottom: 0; background: var(--accent-wash); border: solid var(--line); border-width: 0 1px; pointer-events: none; }
+  .tip { position: absolute; top: 6px; z-index: 2; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 8px 11px; font-size: 13px; box-shadow: 0 3px 14px rgba(0,0,0,.16); max-width: 260px; }
+  .tip .head { color: var(--ink-2); margin-bottom: 3px; }
+  .tip div { display: flex; gap: 8px; justify-content: space-between; }
+  .tip b { font-variant-numeric: tabular-nums; }
+  .tip span { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .table { overflow: auto; max-height: 340px; margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 7px 12px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--surface); font-size: 13px; color: var(--ink-2); font-weight: 600; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th:first-child { width: 1%; }
+  td button { padding: 2px 10px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>JEPA anomaly finder</h1>
+  <p class="muted">Give it a time series as a CSV file. The page trains a small model on it, then scores how unusual each row is. Everything runs in this tab, and the file is never uploaded.</p>
+
+  <section aria-labelledby="h-data">
+    <h2 id="h-data">Data</h2>
+    <div class="drop" id="drop">
+      <p>Drop a CSV file here, with one row per time step</p>
+      <div class="row">
+        <button type="button" id="choose">Choose a file</button>
+        <button type="button" id="sample">Use made-up sample data</button>
+      </div>
+      <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv" hidden aria-label="CSV file">
+    </div>
+    <p class="error" id="file-error" role="alert" hidden></p>
+
+    <form id="setup" hidden>
+      <p style="margin:16px 0" id="file-info"></p>
+      <fieldset><legend>Columns to check</legend><div class="chips" id="columns"></div></fieldset>
+      <div class="field" style="margin-bottom:18px"><label for="variant">Model</label><select id="variant"></select><p class="muted small" id="about"></p></div>
+      <div class="fields">
+        <div class="field"><label for="train-part">Train on</label><select id="train-part"><option value="1">The whole file</option><option value="0.5">The first half</option><option value="0.25">The first quarter</option></select></div>
+        <div class="field"><label for="time-col">Time column</label><select id="time-col"></select></div>
+        <div class="field"><label for="label-col">Known anomalies (0 or 1)</label><select id="label-col"></select></div>
+      </div>
+      <details>
+        <summary>More settings</summary>
+        <div class="fields">
+          <div class="field"><label for="window">Window, in rows</label><input type="number" id="window" value="100" min="4" step="1"><p class="muted small">How much the model sees at once</p></div>
+          <div class="field"><label for="patch">Patch, in rows</label><input type="number" id="patch" value="10" min="1" step="1"><p class="muted small">The window must be a multiple of this</p></div>
+          <div class="field"><label for="epochs">Training passes</label><input type="number" id="epochs" value="10" min="1" max="200" step="1"></div>
+          <div class="field"><label for="max-windows">Most training windows</label><input type="number" id="max-windows" value="1000" min="16" step="1"><p class="muted small">More is slower. jepa-od uses 5000</p></div>
+          <div class="field"><label for="score">Score</label><select id="score"><option value="pred">pred: error of the prediction</option><option value="embed">embed: unusual patches</option><option value="combined">combined: pred and embed</option><option value="window">window: unusual windows</option><option value="multiscale">multiscale: embed and window</option></select></div>
+          <div class="field"><label for="step">Score a window every</label><input type="number" id="step" value="1" min="1" step="1"><p class="muted small">rows. 1 is the most precise</p></div>
+        </div>
+      </details>
+      <button type="submit" class="primary" id="run">Find anomalies</button>
+      <p class="error" id="run-error" role="alert" hidden></p>
+    </form>
+
+    <div id="working" hidden style="margin-top:18px">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><span id="phase"></span><button type="button" id="cancel">Stop</button></div>
+      <progress id="bar" max="1" value="0" aria-labelledby="phase"></progress>
+    </div>
+  </section>
+
+  <section id="results" aria-labelledby="headline" hidden>
+    <p class="headline" id="headline" aria-live="polite"></p>
+    <p class="muted" id="subline"></p>
+    <div class="controls">
+      <div class="slider"><label for="share">Flag the top</label><input type="range" id="share" min="0.5" max="20" step="0.5" value="5"><output id="share-out" for="share"></output></div>
+      <button type="button" id="reset" disabled>Show all rows</button>
+      <button type="button" id="download">Download scores as CSV</button>
+    </div>
+    <div class="legend">
+      <span><i class="key" style="background:var(--flag-wash);border-bottom:2px solid var(--flag)"></i>Flagged by the model</span>
+      <span id="known-key"><i class="key" style="background:var(--ink-2);height:5px"></i>Known anomaly from your file</span>
+      <span>Drag across a chart to zoom in</span>
+    </div>
+    <div class="plots" id="plots" tabindex="0" role="group" aria-label="Charts of the columns and the anomaly score. Left and right arrow keys move the readout."></div>
+    <p class="muted small" id="hidden-note" hidden></p>
+    <h2 style="margin-top:22px">Flagged stretches</h2>
+    <div class="table"><table><thead><tr><th></th><th>Start</th><th>End</th><th>Rows</th><th>Highest score</th></tr></thead><tbody id="stretches"></tbody></table></div>
+  </section>
+
+  <p class="muted small" style="margin-top:20px">Made with <a href="https://github.com/kishordgupta/jepa-od-js" style="color:inherit">jepa-od-js</a>, a port of TSJEPAOD from the Python package <a href="https://github.com/kishordgupta/jepa-od" style="color:inherit">jepa-od</a>. No detector is best on every kind of data, so compare it with a simple baseline.</p>
+</main>
+
+<script id="jepa-od">
+/*JEPA-OD*/
+</script>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, text, props) => Object.assign(document.createElement(tag), text === undefined ? {} : { textContent: text }, props);
+const int = n => Math.round(n).toLocaleString('en-US');
+const num = v => Number.isNaN(v) ? 'none' : Math.abs(v) >= 1e6 || (v !== 0 && Math.abs(v) < 1e-3) ? v.toExponential(2) : String(+v.toPrecision(5));
+const plural = (n, one, many) => `${int(n)} ${n === 1 ? one : many || one + 's'}`;
+const MAX_PANELS = 8;
+let table = null, result = null, running = null;
+
+// ---- the models ------------------------------------------------------------------------------------------------
+const MODELS = {
+  'Predict hidden parts of a window from the rest': {
+    lejepa: 'One encoder, kept from collapsing by a regulariser. The default in jepa-od.',
+    vicreg: 'Like lejepa, with the variance and covariance terms of VICReg.',
+    kerjepa: 'Like lejepa, with a kernel distance to a normal distribution.',
+    lpjepa: 'Like lejepa, with embeddings that are never negative and mostly zero.',
+    lambdajepa: 'Like lejepa, with a regulariser on the covariance of all embeddings.',
+    ijepa: 'The targets come from a slowly moving average of the encoder.',
+    vjepa: 'Like ijepa, trained on the absolute error.',
+    vjepa21: 'Like vjepa, and also predicts the visible parts, at several depths.',
+    cjepa: 'Like ijepa, with VICReg terms on two views of each window.',
+    sjepa: 'Like ijepa, with a random variable for what the visible part leaves open.',
+    salt: 'First trains a teacher to fill in hidden values, then learns to predict what the teacher sees.',
+    tsjepa: 'The published TS-JEPA for time series. Takes about twice as long to score.',
+    tjepa: 'The published T-JEPA for tables, on the parts of a window. Takes about twice as long to score.'
+  },
+  'Predict the future from the past': {
+    lewm: 'Predicts the next part. The fastest to train and to score.',
+    lenepa: 'Predicts the next part in a projected space. Fast to score.',
+    cfjepa: 'Convolutions instead of a Transformer; predicts what follows a random crop. The slowest to train.'
+  }
+};
+for (const [group, models] of Object.entries(MODELS)) { const g = el('optgroup', undefined, { label: group }); g.append(...Object.keys(models).map(name => new Option(name, name))); $('variant').append(g); }
+$('variant').onchange = () => { $('about').textContent = Object.assign({}, ...Object.values(MODELS))[$('variant').value]; };
+$('variant').onchange();
+
+// ---- reading the file ------------------------------------------------------------------------------------------
+function parseCsv(text) {
+  text = text.replace(/^﻿/, '');
+  const first = text.slice(0, (text + '\n').indexOf('\n')), delim = [',', ';', '\t'].map(d => [first.split(d).length, d]).sort((a, b) => b[0] - a[0])[0][1];
+  const rows = []; let row = [], cell = '', quoted = false;
+  const endRow = () => { row.push(cell); cell = ''; if (row.length > 1 || row[0].trim() !== '') rows.push(row); row = []; };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+    else if (c === '"' && cell === '') quoted = true;
+    else if (c === delim) { row.push(cell); cell = ''; }
+    else if (c === '\n') endRow();
+    else if (c !== '\r') cell += c;
+  }
+  endRow();
+  return { rows, delim };
+}
+function toNumber(cell, decimalComma) {
+  let s = (cell ?? '').trim();
+  if (decimalComma && /^[-+]?\d*,\d+(e[-+]?\d+)?$/i.test(s)) s = s.replace(',', '.');
+  if (s === '' || /^(nan|na|null|none)$/i.test(s)) return NaN;
+  if (/^(true|false)$/i.test(s)) return /^t/i.test(s) ? 1 : 0;
+  const v = Number(s); return Number.isFinite(v) ? v : undefined; // undefined: this is text
+}
+function readTable(text, name) {
+  const { rows, delim } = parseCsv(text), comma = delim === ';';
+  if (rows.length < 2) throw new Error('This file has no data rows.');
+  const width = Math.max(...rows.slice(0, 50).map(r => r.length)), hasHeader = rows[0].some(c => toNumber(c, comma) === undefined);
+  const header = hasHeader ? rows[0] : [], body = hasHeader ? rows.slice(1) : rows, columns = [];
+  for (let c = 0; c < width; c++) {
+    const raw = body.map(r => toNumber(r[c], comma)), text = raw.reduce((n, v) => n + (v === undefined), 0), blank = raw.reduce((n, v) => n + (v !== undefined && Number.isNaN(v)), 0);
+    const col = { index: c, name: (header[c] || '').trim() || `Column ${c + 1}`, numeric: text <= body.length * 0.05 && blank + text < body.length * 0.5 };
+    if (col.numeric) {
+      const v = col.values = Float64Array.from(raw, x => x === undefined ? NaN : x); col.filled = 0;
+      let next = v.findIndex(x => !Number.isNaN(x)), last = v[next];
+      for (let i = 0; i < v.length; i++) if (Number.isNaN(v[i])) { v[i] = last; col.filled++; } else last = v[i];
+      let lo = Infinity, hi = -Infinity, counter = v.length > 2; const d = v[1] - v[0];
+      for (let i = 0; i < v.length; i++) { if (v[i] < lo) lo = v[i]; if (v[i] > hi) hi = v[i]; if (i && (d === 0 || Math.abs(v[i] - v[i - 1] - d) > Math.abs(d) * 1e-6)) counter = false; }
+      col.constant = lo === hi; col.counter = counter; col.binary = v.every(x => x === 0 || x === 1);
+    }
+    columns.push(col);
+  }
+  const named = /^(time|date|datetime|timestamp|ts|index|idx|id|t)$|time_?stamp|date/i, labelled = /^(is_?)?(label|labels|anomal(y|ies|ous)|outlier|attack|fault|y|target|class)$/i;
+  const label = columns.find(c => c.numeric && c.binary && !c.constant && labelled.test(c.name)) || null;
+  const time = columns.find(c => c !== label && (c.counter || named.test(c.name))) || columns.find(c => !c.numeric && !Number.isNaN(Date.parse(body[0][c.index]))) || null;
+  return { name, header, hasHeader, body, delim, columns, label, time, rows: body.length };
+}
+function openText(text, name) {
+  try { table = readTable(text, name); if (!table.columns.some(c => c.numeric)) throw new Error('This file has no columns of numbers.'); }
+  catch (e) { showError('file-error', e.message); return; }
+  showError('file-error'); showError('run-error'); stop(); $('results').hidden = true; $('setup').hidden = false;
+  $('file-info').replaceChildren(el('strong', table.name), ` has ${plural(table.rows, 'row')} and ${plural(table.columns.length, 'column')}.`);
+  const usable = table.columns.filter(c => c.numeric), box = $('columns'); box.replaceChildren();
+  for (const c of usable) {
+    const label = el('label'), input = el('input', undefined, { type: 'checkbox', value: c.index, checked: c !== table.label && c !== table.time && !c.constant });
+    label.append(input, c.name + (c.constant ? ' (never changes)' : c.filled ? ` (${plural(c.filled, 'gap')} filled)` : '')); box.append(label);
+  }
+  const fill = (select, none, list, chosen) => { select.replaceChildren(new Option(none, ''), ...list.map(c => new Option(c.name, c.index))); select.value = chosen ? chosen.index : ''; };
+  fill($('time-col'), 'None, use row numbers', table.columns, table.time);
+  fill($('label-col'), 'None', usable.filter(c => c.binary && !c.constant), table.label);
+  $('step').value = table.rows > 20000 ? 5 : 1;
+}
+async function openFile(file) { if (file) { try { openText(await file.text(), file.name); } catch { showError('file-error', 'This file could not be read.'); } } }
+function showError(id, message) { $(id).hidden = !message; $(id).textContent = message || ''; }
+
+function random(seed) { // mulberry32
+  let a = seed | 0;
+  const uniform = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return { normal: () => Math.sqrt(-2 * Math.log(1 - uniform())) * Math.cos(2 * Math.PI * uniform()) };
+}
+// Chance that an anomaly has a higher score than a normal row
+function auc(labels, scores) {
+  const ix = []; for (let i = 0; i < scores.length; i++) if (!Number.isNaN(scores[i])) ix.push(i);
+  ix.sort((a, b) => scores[a] - scores[b]);
+  let ranks = 0, pos = 0;
+  for (let i = 0; i < ix.length;) { let j = i; while (j < ix.length && scores[ix[j]] === scores[ix[i]]) j++; for (const r = (i + j + 1) / 2; i < j; i++) if (labels[ix[i]]) { ranks += r; pos++; } }
+  return pos && pos < ix.length ? (ranks - pos * (pos + 1) / 2) / (pos * (ix.length - pos)) : NaN;
+}
+function sampleCsv() { // three made-up sensors with six planted anomalies
+  const r = random(11), n = 3000, out = ['row,temperature,vibration,pressure,label'];
+  const within = (i, a, len) => i >= a && i < a + len;
+  for (let i = 0; i < n; i++) {
+    const phase = 2 * Math.PI * i / 50, slow = Math.sin(2 * Math.PI * i / 400);
+    let a = 60 + 8 * Math.sin(phase) + 2 * slow + 0.6 * r.normal(), b = 2 + 0.8 * Math.sin(2 * phase + 0.5) + 0.12 * r.normal(), c = 101 + 1.5 * Math.cos(phase) - 0.6 * slow + 0.15 * r.normal(), y = 0;
+    if (within(i, 540, 6)) { a += 16; y = 1; }                                                    // spike
+    if (within(i, 960, 45)) { b = 2 + 0.03 * r.normal(); y = 1; }                                 // sensor goes flat
+    if (within(i, 1430, 60)) { b = 2 + 0.8 * Math.sin(5 * phase) + 0.12 * r.normal(); y = 1; }    // faster rhythm
+    if (within(i, 1905, 50)) { c = 101 - 1.5 * Math.cos(phase) + 0.15 * r.normal(); y = 1; }      // out of step with the others
+    if (within(i, 2340, 8)) { c -= 5; y = 1; }                                                    // dip
+    if (within(i, 2700, 40)) { a = 60 + 0.6 * r.normal(); b += 0.5 * r.normal(); y = 1; }         // cycle lost
+    out.push([i, a.toFixed(3), b.toFixed(4), c.toFixed(3), y].join(','));
+  }
+  return out.join('\n');
+}
+
+// ---- running the model -----------------------------------------------------------------------------------------
+function stop() { running?.abort(); running = null; $('working').hidden = true; $('run').disabled = false; }
+function progress(text, value) { $('phase').textContent = text; $('bar').value = value; }
+const seconds = s => s < 1.5 ? 'about 1 second left' : s < 90 ? `about ${Math.ceil(s)} seconds left` : `about ${Math.ceil(s / 60)} minutes left`;
+
+function readSettings() {
+  const whole = (id, name, min) => { const v = Number($(id).value); if (!Number.isInteger(v) || v < min) throw new Error(`${name} must be a whole number of at least ${min}.`); return v; };
+  const cfg = { variant: $('variant').value, score: $('score').value, windowSize: whole('window', 'Window', 2), patchLen: whole('patch', 'Patch', 1), epochs: whole('epochs', 'Training passes', 1), maxTrainWindows: whole('max-windows', 'Most training windows', 1), step: whole('step', 'The scoring step', 1) };
+  const pick = id => $(id).value === '' ? null : table.columns[$(id).value], label = pick('label-col');
+  const columns = [...document.querySelectorAll('#columns input:checked')].map(i => table.columns[i.value]);
+  if (!columns.length) throw new Error('Tick at least one column to check.');
+  if (label && columns.includes(label)) throw new Error(`"${label.name}" is set as the known anomalies, so untick it as a column to check. The model must not see the answers.`);
+  if (cfg.windowSize % cfg.patchLen || cfg.windowSize / cfg.patchLen < 2) throw new Error('The window must be a multiple of the patch, and at least twice as long.');
+  if (cfg.step > cfg.windowSize) throw new Error('The scoring step cannot be longer than the window.');
+  const rows = table.rows, trainRows = Math.floor(rows * Number($('train-part').value)), need = cfg.windowSize + cfg.patchLen;
+  if (trainRows < need) throw new Error(`Training needs at least ${int(need)} rows and has ${int(trainRows)}. ${trainRows < rows ? 'Train on the whole file, or use a smaller window.' : 'Use a smaller window under More settings.'}`);
+  for (const c of columns) if (c.values.subarray(0, trainRows).every(v => v === c.values[0])) throw new Error(`"${c.name}" never changes in the rows used for training. Untick it${trainRows < rows ? ' or train on the whole file' : ''}.`);
+  return { cfg, columns, label, time: pick('time-col'), rows, trainRows };
+}
+
+async function run() {
+  let s; showError('run-error');
+  try { s = readSettings(); } catch (e) { showError('run-error', e.message); return; }
+  stop(); const mine = running = new AbortController(), { cfg, columns, rows, trainRows } = s, began = performance.now();
+  $('working').hidden = false; $('run').disabled = true; $('results').style.opacity = .45; progress('Starting', 0); $('working').scrollIntoView({ block: 'nearest' });
+  const names = { teacher: 'Training the teacher', train: 'Training', calibrate: 'Reading the training rows again', score: 'Scoring' }; let stage, since;
+  const show = p => {
+    if (p.stage !== stage) { stage = p.stage; since = performance.now(); }
+    const left = (performance.now() - since) / 1000 / p.done * (p.total - p.done);
+    progress(`${names[p.stage]}${p.epochs ? `, pass ${p.epoch} of ${p.epochs}` : ''}, ${seconds(left)}`, p.done / p.total);
+  };
+  try {
+    const X = Array.from({ length: rows }, (_, i) => columns.map(c => c.values[i])), how = { signal: mine.signal, onProgress: show };
+    const detector = await JepaOd.fitInWorkers(X.slice(0, trainRows), cfg, how);
+    const scores = trainRows === rows ? detector.decisionScores : await JepaOd.scoreInWorkers(detector, X, how);
+    // rows without a score have the threshold: the first ones of a model that predicts the future, and with a larger step the last ones
+    for (let i = 0; scores[i] === detector.threshold; i++) scores[i] = NaN;
+    const last = detector.decisionFunction(X.slice(-cfg.windowSize));
+    for (let i = rows - 1, k = last.length - 1; k >= 0 && scores[i] === detector.threshold; i--, k--) scores[i] = last[k];
+    result = { ...s, table, scores, sorted: scores.slice(0, trainRows).filter(v => !Number.isNaN(v)).sort(), auc: s.label ? auc(s.label.values, scores) : null, took: (performance.now() - began) / 1000 };
+    stop(); showResult();
+  } catch (e) { if (running === mine) { stop(); showError('run-error', e.message); } }
+  $('results').style.opacity = 1;
+}
+
+// ---- results ---------------------------------------------------------------------------------------------------
+let view = [0, 1], hover = null;
+const rowName = i => result.time ? String(result.table.body[i][result.time.index] ?? '').trim() || `row ${int(i + 1)}` : int(i + 1);
+function percentile(sorted, q) { const x = (sorted.length - 1) * q, i = Math.floor(x); return sorted[i] + (x - i) * ((sorted[i + 1] ?? sorted[i]) - sorted[i]); }
+
+function showResult() {
+  view = [0, result.rows - 1]; hover = null; $('results').hidden = false; $('known-key').hidden = !result.label;
+  const plots = $('plots'); plots.replaceChildren(); result.panels = [];
+  const shown = result.columns.slice(0, MAX_PANELS);
+  for (const p of [...shown.map(c => ({ title: c.name, values: c.values, height: 96 })), { title: 'Anomaly score', values: result.scores, height: 176, score: true }]) {
+    p.canvas = el('canvas'); p.canvas.setAttribute('role', 'img'); p.canvas.setAttribute('aria-label', `Line chart: ${p.title}`); plots.append(p.canvas); result.panels.push(p);
+  }
+  result.cross = el('div', undefined, { className: 'cross', hidden: true }); result.tip = el('div', undefined, { className: 'tip', hidden: true }); result.brush = el('div', undefined, { className: 'brush', hidden: true });
+  plots.append(result.cross, result.brush, result.tip);
+  const more = result.columns.length - shown.length; $('hidden-note').hidden = !more; $('hidden-note').textContent = `The model used ${plural(more, 'more column')} that ${more === 1 ? 'is' : 'are'} not drawn here.`;
+  applyThreshold(); $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+function applyThreshold() {
+  const share = Number($('share').value), { scores, rows, cfg, label } = result; $('share-out').textContent = share + '%';
+  const threshold = result.threshold = percentile(result.sorted, 1 - share / 100), flags = result.flags = new Uint8Array(rows), stretches = result.stretches = [];
+  for (let i = 0; i < rows; i++) if (scores[i] > threshold) {
+    flags[i] = 1; const last = stretches[stretches.length - 1];
+    if (last && i - last.end <= cfg.patchLen) { last.end = i; last.peak = Math.max(last.peak, scores[i]); } else stretches.push({ start: i, end: i, peak: scores[i] });
+  }
+  const flagged = flags.reduce((a, b) => a + b, 0);
+  $('headline').textContent = flagged ? `${plural(flagged, 'row')} flagged, in ${plural(stretches.length, 'stretch', 'stretches')}` : 'No rows flagged';
+  const parts = [`Trained ${cfg.variant} on ${result.trainRows === rows ? 'the whole file' : `the first ${int(result.trainRows)} rows`} and scored ${plural(rows, 'row')} in ${result.took < 10 ? result.took.toFixed(1) : Math.round(result.took)} seconds.`];
+  if (label && !Number.isNaN(result.auc)) parts.push(`AUC against your known anomalies is ${result.auc.toFixed(3)}, where 0.5 is chance and 1 is perfect.`);
+  $('subline').textContent = parts.join(' ');
+  const body = $('stretches'); body.replaceChildren();
+  for (const s of [...stretches].sort((a, b) => b.peak - a.peak).slice(0, 200)) {
+    const tr = el('tr'), td = el('td'), b = el('button', 'Zoom', { type: 'button' }); b.setAttribute('aria-label', `Zoom to ${rowName(s.start)}`);
+    b.onclick = () => { const pad = Math.max(cfg.windowSize, s.end - s.start); setView(s.start - pad, s.end + pad); $('plots').scrollIntoView({ block: 'nearest' }); };
+    td.append(b); tr.append(td, el('td', rowName(s.start)), el('td', rowName(s.end)), el('td', int(s.end - s.start + 1)), el('td', s.peak.toFixed(2))); body.append(tr);
+  }
+  draw();
+}
+function setView(a, b) { const n = result.rows - 1; a = Math.max(0, Math.round(a)); b = Math.min(n, Math.round(b)); if (b - a < 5) return; view = [a, b]; $('reset').disabled = a === 0 && b === n; setHover(null); draw(); }
+
+const LEFT = 58, RIGHT = 14, TOP = 24;
+const plotWidth = () => $('plots').clientWidth - LEFT - RIGHT, xOf = i => LEFT + (i - view[0]) / (view[1] - view[0]) * plotWidth();
+const rowAt = x => Math.min(view[1], Math.max(view[0], Math.round(view[0] + (x - LEFT) / plotWidth() * (view[1] - view[0]))));
+function ticks(lo, hi, count) { const raw = (hi - lo) / count, p = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 5, 10].find(k => k * p >= raw) * p, out = []; for (let v = Math.ceil(lo / s) * s; v <= hi + s * 1e-9; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v); return out; }
+
+function draw() {
+  if (!result || $('results').hidden) return;
+  const css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue('--' + n).trim(), dpr = window.devicePixelRatio || 1, W = $('plots').clientWidth, [a, b] = view, inner = plotWidth();
+  if (inner < 40) return;
+  for (const p of result.panels) {
+    const bottom = p.score ? 26 : 8, H = p.height, ctx = p.canvas.getContext('2d'), base = H - bottom;
+    p.canvas.width = Math.round(W * dpr); p.canvas.height = Math.round(H * dpr); p.canvas.style.height = H + 'px'; ctx.scale(dpr, dpr); ctx.font = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+    let lo = Infinity, hi = -Infinity; for (let i = a; i <= b; i++) { const v = p.values[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (p.score) { lo = Math.min(lo, 0); hi = Math.max(hi, result.threshold * 1.15); }
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+    const y = v => base - (v - lo) / (hi - lo) * (base - TOP);
+    ctx.fillStyle = color('flag-wash');
+    for (const s of result.stretches) if (s.end >= a && s.start <= b) { const x0 = Math.max(LEFT, xOf(s.start - .5)), x1 = Math.min(LEFT + inner, xOf(s.end + .5)); ctx.fillRect(x0, TOP, Math.max(2, x1 - x0), base - TOP); }
+    ctx.lineWidth = 1; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+    let marks = ticks(lo, hi, p.score ? 4 : 3); for (let k = 4; marks.length < 2 && k < 9; k++) marks = ticks(lo, hi, k);
+    const dec = marks.length > 1 ? Math.max(0, -Math.floor(Math.log10(marks[1] - marks[0]) + 1e-9)) : 0;
+    for (const v of marks) { ctx.strokeStyle = color('grid'); ctx.beginPath(); ctx.moveTo(LEFT, Math.round(y(v)) + .5); ctx.lineTo(LEFT + inner, Math.round(y(v)) + .5); ctx.stroke(); ctx.fillStyle = color('ink-2'); ctx.fillText(Math.abs(v) >= 1e4 || dec > 4 ? v.toExponential(1) : v.toFixed(dec), LEFT - 8, y(v)); }
+    if (p.score) { // threshold under the line, its label on top
+      ctx.save(); ctx.strokeStyle = color('ink-2'); ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(LEFT, y(result.threshold)); ctx.lineTo(LEFT + inner, y(result.threshold)); ctx.stroke(); ctx.restore();
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(LEFT, TOP - 2, inner, base - TOP + 4); ctx.clip();
+    ctx.strokeStyle = color('line'); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+    const dense = b - a > 1.5 * inner; ctx.lineWidth = dense ? 1.25 : 2; let pen = false;
+    if (!dense) for (let i = a; i <= b; i++) { const v = p.values[i]; if (Number.isNaN(v)) { pen = false; continue; } pen ? ctx.lineTo(xOf(i), y(v)) : ctx.moveTo(xOf(i), y(v)); pen = true; }
+    else for (let px = 0; px < inner; px++) { // several rows per pixel: draw their range, so that no spike is lost
+      const i0 = Math.floor(a + px / inner * (b - a + 1)), i1 = Math.max(i0 + 1, Math.floor(a + (px + 1) / inner * (b - a + 1))); let mn = Infinity, mx = -Infinity;
+      for (let i = i0; i < i1; i++) { const v = p.values[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+      if (mn > mx) { pen = false; continue; } pen ? ctx.lineTo(LEFT + px, y(mx)) : ctx.moveTo(LEFT + px, y(mx)); ctx.lineTo(LEFT + px, y(mn)); pen = true;
+    }
+    ctx.stroke(); ctx.restore();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = color('ink'); ctx.font = '600 13px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.fillText(p.title, LEFT, 14, inner * .6); ctx.font = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+    if (p.score) {
+      ctx.textAlign = 'right'; ctx.fillStyle = color('ink-2'); ctx.fillText(`Threshold ${result.threshold.toFixed(2)}`, LEFT + inner, 14);
+      if (result.label) { ctx.fillStyle = color('ink-2'); let s = -1; for (let i = a; i <= b + 1; i++) { const on = i <= b && result.label.values[i] === 1; if (on && s < 0) s = i; if (!on && s >= 0) { const x0 = Math.max(LEFT, xOf(s - .5)), x1 = Math.min(LEFT + inner, xOf(i - .5)); ctx.fillRect(x0, TOP - 5, Math.max(2, x1 - x0), 5); s = -1; } } }
+      ctx.strokeStyle = color('axis'); ctx.beginPath(); ctx.moveTo(LEFT, base + .5); ctx.lineTo(LEFT + inner, base + .5); ctx.stroke(); ctx.fillStyle = color('ink-2'); ctx.textBaseline = 'top';
+      const even = !result.time ? [1, 1] : result.time.counter ? [result.time.values[0], result.time.values[1] - result.time.values[0]] : null, many = inner > 520; // first value and step
+      const at = even ? ticks(...[a, b].map(i => even[0] + i * even[1]).sort((x, y) => x - y), many ? 8 : 4).map(v => (v - even[0]) / even[1]).filter(i => Math.abs(i - Math.round(i)) < 1e-6).map(Math.round) : many ? [0, 1, 2, 3].map(k => Math.round(a + k / 3 * (b - a))) : [];
+      const list = at.length ? at : [a, b], ends = !even || !at.length;
+      list.forEach((i, k) => { ctx.textAlign = ends ? (k === 0 ? 'left' : k === list.length - 1 ? 'right' : 'center') : 'center'; ctx.fillText(rowName(i), xOf(i), base + 8, inner / list.length - 8); });
+    }
+  }
+}
+function setHover(i) {
+  hover = i; const { cross, tip } = result; cross.hidden = tip.hidden = i === null; if (i === null) return;
+  const x = xOf(i); cross.style.left = x + 'px'; tip.replaceChildren(el('p', (result.time ? '' : 'Row ') + rowName(i), { className: 'head' }));
+  const line = (value, name) => { const d = el('div'); d.append(el('b', value), el('span', name)); tip.append(d); };
+  line(Number.isNaN(result.scores[i]) ? 'none' : result.scores[i].toFixed(2), result.flags[i] ? 'score, flagged' : 'score');
+  for (const p of result.panels) if (!p.score) line(num(p.values[i]), p.title);
+  if (result.label && result.label.values[i] === 1) line('yes', 'known anomaly');
+  const w = tip.offsetWidth; tip.style.left = (x + 14 + w > $('plots').clientWidth ? x - 14 - w : x + 14) + 'px';
+}
+function downloadScores() {
+  const { table: t, scores, flags } = result, q = c => { c = String(c ?? ''); return c.includes(t.delim) || /["\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; };
+  const lines = [[...t.columns.map(c => c.name), 'anomaly_score', 'flagged'].map(q).join(t.delim)];
+  for (let i = 0; i < t.rows; i++) lines.push([...t.columns.map(c => q(t.body[i][c.index])), Number.isNaN(scores[i]) ? '' : scores[i].toFixed(6), flags[i]].join(t.delim));
+  const a = el('a', undefined, { href: URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' })), download: t.name.replace(/\.[^.]*$/, '') + '-scores.csv' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+// ---- wiring ----------------------------------------------------------------------------------------------------
+$('choose').onclick = () => $('file').click();
+$('file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
+$('sample').onclick = () => openText(sampleCsv(), 'Sample data');
+for (const t of ['dragover', 'drop']) window.addEventListener(t, e => e.preventDefault());
+$('drop').addEventListener('dragover', () => $('drop').classList.add('over'));
+for (const t of ['dragleave', 'drop']) $('drop').addEventListener(t, () => $('drop').classList.remove('over'));
+window.addEventListener('drop', e => openFile(e.dataTransfer.files[0]));
+$('setup').onsubmit = e => { e.preventDefault(); run(); };
+$('setup').noValidate = true;
+$('cancel').onclick = () => { stop(); $('results').style.opacity = 1; };
+$('share').oninput = applyThreshold;
+$('reset').onclick = () => setView(0, result.rows - 1);
+$('download').onclick = downloadScores;
+const plots = $('plots'), px = e => e.clientX - plots.getBoundingClientRect().left; let from = null;
+plots.onpointerdown = e => { if (e.button === 0 && e.pointerType !== 'touch') { from = px(e); plots.setPointerCapture(e.pointerId); } };
+plots.onpointermove = e => { const x = px(e); setHover(rowAt(x)); if (from !== null) { const b = result.brush; b.hidden = Math.abs(x - from) < 6; b.style.left = Math.max(LEFT, Math.min(x, from)) + 'px'; b.style.width = Math.abs(x - from) + 'px'; } };
+plots.onpointerup = e => { if (from !== null && Math.abs(px(e) - from) >= 6) { const r = [rowAt(from), rowAt(px(e))].sort((a, b) => a - b); setView(...r); } from = null; result.brush.hidden = true; };
+plots.onpointercancel = () => { from = null; result.brush.hidden = true; };
+plots.onpointerleave = () => { if (from === null) setHover(null); };
+plots.onblur = () => setHover(null);
+plots.onkeydown = e => {
+  const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (e.key === 'Escape') setHover(null); if (!by) return;
+  e.preventDefault(); const jump = Math.max(1, Math.round((view[1] - view[0]) / 200)) * (e.shiftKey ? 10 : 1); setHover(Math.min(view[1], Math.max(view[0], hover === null ? view[0] : hover + by * jump)));
+};
+new ResizeObserver(() => { if (result) { setHover(null); draw(); } }).observe(plots);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+</script>
+</body>
+</html>

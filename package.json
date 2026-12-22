@@ -1,0 +1,31 @@
+{
+  "name": "jepa-od-js",
+  "version": "0.1.0",
+  "description": "Time-series anomaly detection with sixteen JEPA versions (LeJEPA, I-JEPA, V-JEPA, T-JEPA and others) that trains and scores in the browser or in Node.js, without a server. A port of the Python package jepa-od.",
+  "keywords": ["anomaly-detection", "outlier-detection", "time-series", "jepa", "self-supervised-learning", "transformer", "browser", "web-worker", "machine-learning"],
+  "license": "BSD-2-Clause",
+  "author": "Kishor Datta Gupta",
+  "homepage": "https://github.com/kishordgupta/jepa-od-js#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/kishordgupta/jepa-od-js.git" },
+  "bugs": { "url": "https://github.com/kishordgupta/jepa-od-js/issues" },
+  "type": "module",
+  "exports": {
+    ".": { "types": "./types/index.d.ts", "default": "./src/index.js" },
+    "./workers": { "types": "./types/workers.d.ts", "default": "./src/workers.js" },
+    "./worker": "./src/worker.js",
+    "./global": "./dist/jepa-od.js",
+    "./package.json": "./package.json"
+  },
+  "types": "./types/index.d.ts",
+  "unpkg": "./dist/jepa-od.js",
+  "jsdelivr": "./dist/jepa-od.js",
+  "sideEffects": ["./src/worker.js", "./dist/jepa-od.js"],
+  "files": ["src", "dist", "types", "CHANGELOG.md"],
+  "engines": { "node": ">=20.16" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "check-types": "npx --yes --package typescript@6.0.3 tsc --project test/types",
+    "prepack": "npm run build"
+  }
+}

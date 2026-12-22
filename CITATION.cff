@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use jepa-od-js in your research, please cite this software."
+title: "jepa-od-js: time-series anomaly detection with JEPA in JavaScript"
+type: software
+authors:
+  - family-names: Gupta
+    given-names: Kishor Datta
+repository-code: "https://github.com/kishordgupta/jepa-od-js"
+url: "https://github.com/kishordgupta/jepa-od-js"
+license: BSD-2-Clause
+version: 0.1.0
+keywords:
+  - anomaly detection
+  - time series
+  - joint-embedding predictive architecture
+  - JavaScript

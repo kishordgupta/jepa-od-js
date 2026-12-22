@@ -1,0 +1,36 @@
+name: Bug report
+description: Something crashes, returns an error it should not, or gives wrong results
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest program and data that show the problem.
+      render: js
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: jepa-od-js version or commit
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Browser or Node.js version, and bundler if there is one
+    validations:
+      required: true
+  - type: textarea
+    id: python
+    attributes:
+      label: Comparison with the Python package
+      description: If the result differs from jepa-od, give its version, the PyTorch version and its output on the same data.
