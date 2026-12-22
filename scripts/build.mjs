@@ -6,7 +6,7 @@
 //   site/index.html      the demo page with that script inside (not part of the package)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const root = new URL('../', import.meta.url), read = file => readFileSync(new URL(file, root), 'utf8');
+const root = new URL('../', import.meta.url), read = file => readFileSync(new URL(file, root), 'utf8').replaceAll('\r\n', '\n');
 const { name, version, license, homepage } = JSON.parse(read('package.json'));
 const banner = `/*! ${name} ${version} | ${license} | ${homepage} */\n`;
 const REFERENCE = /^(?:import|export) (\{[^}]*\} from )?'(.+?)';\n/gm;
@@ -16,7 +16,7 @@ function join(...entries) {
   const visit = url => {
     if (seen.has(url.href)) return;
     seen.add(url.href);
-    const code = readFileSync(url, 'utf8');
+    const code = read(url);
     for (const [, , from] of code.matchAll(REFERENCE)) visit(new URL(from, url));
     for (const [, id] of code.matchAll(/^(?:export )?(?:async )?(?:const|let|function\*?|class) (\w+)/gm)) {
       if (names.has(id)) throw new Error(`${id} is a top-level name of ${names.get(id)} and of ${url}`);
