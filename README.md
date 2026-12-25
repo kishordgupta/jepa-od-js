@@ -188,4 +188,5 @@ repository and what a change needs. To cite the software, use
 
 ## License
 
-[BSD 2-Clause](LICENSE).
+[BSD 2-Clause](LICENSE). The demo page, which is not part of the package, contains the font Poppins under the
+[SIL Open Font License](demo/fonts/OFL.txt).
