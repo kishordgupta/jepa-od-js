@@ -189,4 +189,5 @@ repository and what a change needs. To cite the software, use
 ## License
 
 [BSD 2-Clause](LICENSE). The demo page, which is not part of the package, contains the font Poppins under the
-[SIL Open Font License](demo/fonts/OFL.txt).
+[SIL Open Font License](demo/fonts/OFL.txt), and taxi data from the
+[Numenta Anomaly Benchmark](https://github.com/numenta/NAB) under the [MIT license](demo/data/NAB-LICENSE.txt).

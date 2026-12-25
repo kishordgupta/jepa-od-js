@@ -98,7 +98,8 @@
       <p>Drop a CSV file here, with one row per time step</p>
       <div class="row">
         <button type="button" id="choose">Choose a file</button>
-        <button type="button" id="sample">Use made-up sample data</button>
+        <button type="button" id="taxi">Try real data: New York taxis</button>
+        <button type="button" id="sample">Try made-up data</button>
       </div>
       <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv" hidden aria-label="CSV file">
     </div>
@@ -120,7 +121,7 @@
           <div class="field"><label for="patch">Patch, in rows</label><input type="number" id="patch" value="10" min="1" step="1"><p class="muted small">The window must be a multiple of this</p></div>
           <div class="field"><label for="epochs">Training passes</label><input type="number" id="epochs" value="10" min="1" max="200" step="1"></div>
           <div class="field"><label for="max-windows">Most training windows</label><input type="number" id="max-windows" value="1000" min="16" step="1"><p class="muted small">More is slower. jepa-od uses 5000</p></div>
-          <div class="field"><label for="score">Score</label><select id="score"><option value="pred">pred: error of the prediction</option><option value="embed">embed: unusual patches</option><option value="combined" selected>combined: pred and embed</option><option value="window">window: unusual windows</option><option value="multiscale">multiscale: embed and window</option></select></div>
+          <div class="field"><label for="score">Score</label><select id="score"><option value="pred">pred: error of the prediction</option><option value="embed">embed: unusual patches</option><option value="combined">combined: pred and embed</option><option value="window">window: unusual windows</option><option value="multiscale" selected>multiscale: embed and window</option></select></div>
           <div class="field"><label for="step">Score a window every</label><input type="number" id="step" value="1" min="1" step="1"><p class="muted small">rows. 1 is the most precise</p></div>
         </div>
       </details>
@@ -188,14 +189,14 @@ const MODELS = {
     tjepa: 'The published T-JEPA for tables, on the parts of a window. Takes about twice as long to score.'
   },
   'Predict the future from the past': {
-    lewm: 'Predicts the next part. The fastest to train and to score. Preselected because it did well on made-up series like the sample; other data may suit another model.',
+    lewm: 'Predicts the next part. The fastest to train and to score. Preselected with the score multiscale because the pair did well on real and made-up series for its speed; other data may suit another model.',
     lenepa: 'Predicts the next part in a projected space. Fast to score.',
     cfjepa: 'Convolutions instead of a Transformer; predicts what follows a random crop. The slowest to train.'
   }
 };
 for (const [group, models] of Object.entries(MODELS)) { const g = el('optgroup', undefined, { label: group }); g.append(...Object.keys(models).map(name => new Option(name, name))); $('variant').append(g); }
 $('variant').onchange = () => { $('about').textContent = Object.assign({}, ...Object.values(MODELS))[$('variant').value]; };
-$('variant').value = 'lewm'; // with the score `combined`: near the top of all models and scores on series like the sample, and the fastest
+$('variant').value = 'lewm'; // with the score `multiscale`: near the top of all models and scores on NAB, SKAB and made-up series, and the fastest
 $('variant').onchange();
 
 // ---- reading the file ------------------------------------------------------------------------------------------
@@ -245,11 +246,11 @@ function readTable(text, name) {
   const time = columns.find(c => c !== label && (c.counter || named.test(c.name))) || columns.find(c => !c.numeric && !Number.isNaN(Date.parse(body[0][c.index]))) || null;
   return { name, header, hasHeader, body, delim, columns, label, time, rows: body.length };
 }
-function openText(text, name) {
+function openText(text, name, note) {
   try { table = readTable(text, name); if (!table.columns.some(c => c.numeric)) throw new Error('This file has no columns of numbers.'); }
   catch (e) { showError('file-error', e.message); return; }
   showError('file-error'); showError('run-error'); stop(); $('results').hidden = true; $('setup').hidden = false;
-  $('file-info').replaceChildren(el('strong', table.name), ` has ${plural(table.rows, 'row')} and ${plural(table.columns.length, 'column')}.`);
+  $('file-info').replaceChildren(el('strong', table.name), ` has ${plural(table.rows, 'row')} and ${plural(table.columns.length, 'column')}.${note ? ' ' + note : ''}`);
   const usable = table.columns.filter(c => c.numeric), box = $('columns'); box.replaceChildren();
   for (const c of usable) {
     const label = el('label'), input = el('input', undefined, { type: 'checkbox', value: c.index, checked: c !== table.label && c !== table.time && !c.constant });
@@ -290,6 +291,16 @@ function sampleCsv() { // three made-up sensors with six planted anomalies
     if (within(i, 2700, 40)) { a = 60 + 0.6 * r.normal(); b += 0.5 * r.normal(); y = 1; }         // cycle lost
     out.push([i, a.toFixed(3), b.toFixed(4), c.toFixed(3), y].join(','));
   }
+  return out.join('\n');
+}
+
+/* NYC taxi passengers per half hour, from the Numenta Anomaly Benchmark (github.com/numenta/NAB), under this license: */
+/*NAB-LICENSE*/
+const TAXI = [/*TAXI*/];
+const TAXI_EVENTS = [['2014-10-30 15:30', '2014-11-03 22:30'], ['2014-11-25 12:00', '2014-11-29 19:00'], ['2014-12-23 11:30', '2014-12-27 18:30'], ['2014-12-29 21:30', '2015-01-03 04:30'], ['2015-01-24 20:30', '2015-01-29 03:30']];
+function taxiCsv() {
+  const start = Date.UTC(2014, 6, 1), out = ['timestamp,passengers,label'];
+  TAXI.forEach((v, i) => { const t = new Date(start + i * 18e5).toISOString().slice(0, 16).replace('T', ' '); out.push([t, v, +TAXI_EVENTS.some(([a, b]) => t >= a && t <= b)].join(',')); });
   return out.join('\n');
 }
 
@@ -445,6 +456,7 @@ function downloadScores() {
 $('choose').onclick = () => $('file').click();
 $('file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
 $('sample').onclick = () => openText(sampleCsv(), 'Sample data');
+$('taxi').onclick = () => openText(taxiCsv(), 'NYC taxi passengers', 'Passengers per half hour, July 2014 to January 2015, from the Numenta Anomaly Benchmark. The known anomalies are the days around the marathon, Thanksgiving, Christmas, New Year and a snowstorm.');
 for (const t of ['dragover', 'drop']) window.addEventListener(t, e => e.preventDefault());
 $('drop').addEventListener('dragover', () => $('drop').classList.add('over'));
 for (const t of ['dragleave', 'drop']) $('drop').addEventListener(t, () => $('drop').classList.remove('over'));

@@ -3,7 +3,7 @@
 //
 //   dist/worker-code.js  the worker as a string, for src/workers.js
 //   dist/jepa-od.js      everything as one script that defines the global `JepaOd`
-//   site/index.html      the demo page with that script and its font inside (not part of the package)
+//   site/index.html      the demo page with that script, its font and its real sample inside (not part of the package)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url), read = file => readFileSync(new URL(file, root), 'utf8').replaceAll('\r\n', '\n');
@@ -44,5 +44,5 @@ if (existsSync(new URL('demo/page.html', root))) {
   if (script.includes('</script')) throw new Error('the script would end its own tag');
   const font = readFileSync(new URL('demo/fonts/poppins-600-latin.woff2', root)).toString('base64');
   mkdirSync(new URL('site/', root), { recursive: true });
-  write('site/index.html', read('demo/page.html').replace('/*POPPINS*/', font).replace('/*JEPA-OD*/', () => script));
+  write('site/index.html', read('demo/page.html').replace('/*POPPINS*/', font).replace('/*NAB-LICENSE*/', () => `/*\n${read('demo/data/NAB-LICENSE.txt').trim()}\n*/`).replace('/*TAXI*/', () => read('demo/data/nyc-taxi.txt').trim()).replace('/*JEPA-OD*/', () => script));
 }
