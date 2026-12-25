@@ -9,7 +9,7 @@ repository-code: "https://github.com/kishordgupta/jepa-od-js"
 url: "https://github.com/kishordgupta/jepa-od-js"
 license: BSD-2-Clause
 version: 0.1.0
-date-released: "2026-12-22"
+date-released: "2026-12-24"
 keywords:
   - anomaly detection
   - time series
