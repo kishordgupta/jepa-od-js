@@ -22,6 +22,12 @@ for (const variant of VARIANTS) for (const epochs of [0, 3]) test(`${variant} af
   }
 });
 
+test('the default score is multiscale', () => {
+  const d = new TSJEPAOD({ ...small, epochs: 3 }).fit(train);
+  assert.equal(d.options.score, 'multiscale');
+  assert.ok(deviation(d.decisionFunction(series), f.values('lejepa/3/multiscale')) < 1e-4);
+});
+
 test('training changes the references', () => {
   for (const variant of VARIANTS) assert.ok(deviation(f.values(`${variant}/0/pred`), f.values(`${variant}/3/pred`)) > 0.01, variant);
 });
