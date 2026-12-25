@@ -120,7 +120,7 @@
           <div class="field"><label for="patch">Patch, in rows</label><input type="number" id="patch" value="10" min="1" step="1"><p class="muted small">The window must be a multiple of this</p></div>
           <div class="field"><label for="epochs">Training passes</label><input type="number" id="epochs" value="10" min="1" max="200" step="1"></div>
           <div class="field"><label for="max-windows">Most training windows</label><input type="number" id="max-windows" value="1000" min="16" step="1"><p class="muted small">More is slower. jepa-od uses 5000</p></div>
-          <div class="field"><label for="score">Score</label><select id="score"><option value="pred">pred: error of the prediction</option><option value="embed">embed: unusual patches</option><option value="combined">combined: pred and embed</option><option value="window">window: unusual windows</option><option value="multiscale">multiscale: embed and window</option></select></div>
+          <div class="field"><label for="score">Score</label><select id="score"><option value="pred">pred: error of the prediction</option><option value="embed">embed: unusual patches</option><option value="combined" selected>combined: pred and embed</option><option value="window">window: unusual windows</option><option value="multiscale">multiscale: embed and window</option></select></div>
           <div class="field"><label for="step">Score a window every</label><input type="number" id="step" value="1" min="1" step="1"><p class="muted small">rows. 1 is the most precise</p></div>
         </div>
       </details>
@@ -188,13 +188,14 @@ const MODELS = {
     tjepa: 'The published T-JEPA for tables, on the parts of a window. Takes about twice as long to score.'
   },
   'Predict the future from the past': {
-    lewm: 'Predicts the next part. The fastest to train and to score.',
+    lewm: 'Predicts the next part. The fastest to train and to score. Preselected because it did well on made-up series like the sample; other data may suit another model.',
     lenepa: 'Predicts the next part in a projected space. Fast to score.',
     cfjepa: 'Convolutions instead of a Transformer; predicts what follows a random crop. The slowest to train.'
   }
 };
 for (const [group, models] of Object.entries(MODELS)) { const g = el('optgroup', undefined, { label: group }); g.append(...Object.keys(models).map(name => new Option(name, name))); $('variant').append(g); }
 $('variant').onchange = () => { $('about').textContent = Object.assign({}, ...Object.values(MODELS))[$('variant').value]; };
+$('variant').value = 'lewm'; // with the score `combined`: near the top of all models and scores on series like the sample, and the fastest
 $('variant').onchange();
 
 // ---- reading the file ------------------------------------------------------------------------------------------
