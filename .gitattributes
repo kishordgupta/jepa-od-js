@@ -1,3 +1,4 @@
 # The same line endings on every system: the build reads the sources as text
 * text=auto eol=lf
 *.safetensors binary
+*.woff2 binary
