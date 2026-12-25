@@ -75,7 +75,7 @@ They have the names and defaults of the Python package, in camelCase. The most u
 | option | default | |
 |---|---|---|
 | `variant` | `'lejepa'` | the JEPA version, see below |
-| `score` | `'pred'` | `pred`, `embed`, `combined`, `window` or `multiscale`, see below |
+| `score` | `'multiscale'` | `pred`, `embed`, `combined`, `window` or `multiscale`, see below |
 | `windowSize`, `patchLen` | 100, 10 | timestamps the model sees at once, and timestamps per token |
 | `epochs` | 10 | passes over the training windows |
 | `maxTrainWindows` | 5000 | at most so many windows are used for training; fewer is faster |
@@ -93,8 +93,12 @@ The [type definitions](types/index.d.ts) describe all of them, and `DEFAULTS` li
 | `window` | Mahalanobis distance of the embeddings of a whole window | one window |
 | `multiscale` | mean of `embed` and `window` after standardising each | both |
 
-`window` suits anomalies that last longer than a patch and is blunt on single points; the others are the
-opposite.
+`window` suits anomalies that last longer than a patch and is blunt on single points; `pred`, `embed` and
+`combined` are the opposite. `multiscale` is the default, as in the Python package from 0.12 on; up to 0.1 of
+this package and 0.11 of jepa-od it was `pred`. It is ahead of `pred` on recorded series and behind it on
+series with short anomalies: the page
+[Choosing](https://kishordgupta.github.io/jepa-od/choosing.html) has the numbers. For short anomalies pass
+`score: 'pred'`.
 
 ## JEPA versions
 
@@ -143,7 +147,7 @@ page, and the other way round**, for the sixteen versions here, if it was traine
 
 ## Speed
 
-Default options, a synthetic series of 5,000 timestamps with 3 channels, one run each on an Apple M3 Max with
+Default options but the score `pred`, a synthetic series of 5,000 timestamps with 3 channels, one run each on an Apple M3 Max with
 16 cores. JavaScript with Node.js 26 and 8 workers; Python with jepa-od 0.11.0 and PyTorch 2.15 on the CPU.
 
 | `variant` | fit, one thread | fit, workers | fit, Python | score, one thread | score, workers | score, Python |
@@ -153,6 +157,9 @@ Default options, a synthetic series of 5,000 timestamps with 3 channels, one run
 | `lewm` | 11 s | 9.5 s | 1.6 s | 1.5 s | 0.2 s | 0.2 s |
 | `vicreg`, `window` score | 43 s | 19 s | 3.5 s | 12 s | 1.7 s | 0.7 s |
 | `cfjepa` | 137 s | 121 s | 39 s | 17 s | 2.4 s | 2.5 s |
+
+The default score `multiscale` takes longer than `pred`: for `lejepa` about 1.4 times for the fit on one thread,
+1.2 times with workers, and 1.1 times for scoring.
 
 Training itself runs on one worker, because every step needs the one before it. For a faster fit, lower
 `maxTrainWindows` or `epochs`, choose `lewm`, or fit with jepa-od-rs and load the

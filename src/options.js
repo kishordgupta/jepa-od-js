@@ -7,7 +7,7 @@ export const MASK_MODES = Object.freeze(['random', 'block', 'forecast', 'mixed']
 export const DEFAULTS = Object.freeze({
   variant: 'lejepa', variantParams: Object.freeze({}), windowSize: 100, patchLen: 10, step: 1, trainStep: null, maxTrainWindows: 5000,
   dModel: 64, nHeads: 4, nLayers: 2, predLayers: 1, encoderNorm: null, maskMode: 'block', maskRatio: 0.3, nMaskSamples: null,
-  sigregWeight: 0.05, sigregSlices: 128, emaMomentum: null, reconWeight: 0, score: 'pred', scoreAggregation: 'mean',
+  sigregWeight: 0.05, sigregSlices: 128, emaMomentum: null, reconWeight: 0, score: 'multiscale', scoreAggregation: 'mean',
   epochs: 10, lr: 1e-3, weightDecay: 1e-4, batchSize: 64, gradClip: 1, randomState: 42, contamination: 0.1
 });
 

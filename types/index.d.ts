@@ -55,7 +55,7 @@ export interface TSJEPAODOptions {
   emaMomentum?: number | null;
   /** Weight of an additional loss that rebuilds the input, for `'lejepa'` and `'ijepa'`. Default 0 */
   reconWeight?: number;
-  /** Default `'pred'` */
+  /** Default `'multiscale'` */
   score?: Score;
   /** How the scores of the windows over a timestamp are joined. Default `'mean'` */
   scoreAggregation?: 'mean' | 'max';

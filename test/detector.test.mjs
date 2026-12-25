@@ -25,7 +25,7 @@ test('one channel can be a plain array', () => {
 });
 
 test('timestamps that nothing predicts get the threshold', () => {
-  const d = new TSJEPAOD({ ...small, variant: 'lewm' }).fit(wave(300));
+  const d = new TSJEPAOD({ ...small, variant: 'lewm', score: 'pred' }).fit(wave(300));
   for (let t = 0; t < 5; t++) assert.equal(d.decisionScores[t], d.threshold);
   assert.notEqual(d.decisionScores[5], d.threshold);
 });

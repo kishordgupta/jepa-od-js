@@ -8,6 +8,13 @@ called out under **Changed** or **Removed**.
 
 ## [Unreleased]
 
+### Changed
+
+- **The default of `score` is `'multiscale'`; it was `'pred'`**, as in jepa-od
+  from 0.12 on. A detector made without `score` gives other scores, another
+  threshold and other labels than before. For those of 0.1.0 pass
+  `score: 'pred'`. Detector files keep the score they were saved with.
+
 ## [0.1.0] - 2026-12-24
 
 First release.
