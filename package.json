@@ -1,6 +1,6 @@
 {
   "name": "jepa-od-js",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Time-series anomaly detection with sixteen JEPA versions (LeJEPA, I-JEPA, V-JEPA, T-JEPA and others) that trains and scores in the browser or in Node.js, without a server. A port of the Python package jepa-od.",
   "keywords": ["anomaly-detection", "outlier-detection", "time-series", "jepa", "self-supervised-learning", "transformer", "browser", "web-worker", "machine-learning"],
   "license": "BSD-2-Clause",

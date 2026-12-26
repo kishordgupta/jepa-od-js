@@ -8,6 +8,8 @@ called out under **Changed** or **Removed**.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Changed
 
 - **The default of `score` is `'multiscale'`; it was `'pred'`**, as in jepa-od
@@ -31,5 +33,6 @@ First release.
 - `dist/jepa-od.js`, everything as one script for pages without a build step.
 - Type definitions, and a demo page that finds anomalies in a CSV file.
 
-[Unreleased]: https://github.com/kishordgupta/jepa-od-js/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/kishordgupta/jepa-od-js/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/kishordgupta/jepa-od-js/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kishordgupta/jepa-od-js/releases/tag/v0.1.0

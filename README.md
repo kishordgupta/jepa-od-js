@@ -27,7 +27,7 @@ npm install jepa-od-js
 Or without a build step, as one script that defines `JepaOd`:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/jepa-od-js@0.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/jepa-od-js@0.2"></script>
 ```
 
 ## Use
